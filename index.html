@@ -448,6 +448,157 @@
     font-size: 11.5px;
     color: var(--muted);
   }
+
+  /* Budget section */
+  .budget-card {
+    margin-top: 12px;
+  }
+  .budget-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 520px) {
+    .budget-summary {
+      grid-template-columns: 1fr;
+    }
+  }
+  .b-stat {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+  }
+  .b-stat-label {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .b-stat-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .b-stat-val.accent { color: var(--coral); }
+  .b-stat-val.teal { color: var(--teal); }
+  .budget-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .b-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .b-item-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 200px;
+  }
+  .b-status {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--coral);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .b-status.paid {
+    background: var(--teal-soft);
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+  .b-info { min-width: 0; }
+  .b-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .b-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .b-item-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .b-amounts { text-align: right; }
+  .b-amt {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .b-split {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .b-del {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1;
+    padding: 4px 6px;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .b-del:hover { color: var(--coral); background: var(--coral-soft); }
+  .budget-form {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 0.9fr 0.9fr auto;
+    gap: 6px;
+    align-items: center;
+  }
+  @media (max-width: 680px) {
+    .budget-form {
+      grid-template-columns: 1fr 1fr;
+    }
+    .budget-form input[name="title"] { grid-column: 1 / -1; }
+    .budget-form button { grid-column: 1 / -1; }
+  }
+  .b-input, .b-select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .b-add-btn {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: none;
+    background: var(--navy);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  @media (prefers-color-scheme: dark) {
+    .b-add-btn { color: #111622; }
+  }
 </style>
 </head>
 <body>
@@ -714,6 +865,44 @@
     </div>
   </div>
 
+  <section class="card budget-card" id="budget-section">
+    <div class="card-head">
+      <h2 class="card-title">💰 여행 예산 · 2명 정산</h2>
+      <span class="hint-pill">상태 탭으로 결제완료 전환</span>
+    </div>
+    <div class="budget-summary">
+      <div class="b-stat">
+        <div class="b-stat-label">총 예산 (지출 + 예정)</div>
+        <div class="b-stat-val" id="b-total">0원</div>
+      </div>
+      <div class="b-stat">
+        <div class="b-stat-label">1인당 (÷2)</div>
+        <div class="b-stat-val teal" id="b-per">0원</div>
+      </div>
+      <div class="b-stat">
+        <div class="b-stat-label">결제 예정 잔액</div>
+        <div class="b-stat-val accent" id="b-pending">0원</div>
+      </div>
+    </div>
+    <div class="budget-list" id="budget-list"></div>
+    <form class="budget-form" id="budget-form">
+      <input type="text" class="b-input" name="title" placeholder="항목 (예: KTX 왕복, 테이블석, 식비)" required>
+      <input type="number" class="b-input" name="amount" placeholder="금액 (원)" min="0" step="1" required>
+      <select class="b-select" name="cat" aria-label="카테고리">
+        <option value="숙소">숙소</option>
+        <option value="교통">교통</option>
+        <option value="티켓">티켓</option>
+        <option value="식비·카페" selected>식비·카페</option>
+        <option value="쇼핑·기타">쇼핑·기타</option>
+      </select>
+      <select class="b-select" name="status" aria-label="결제 상태">
+        <option value="pending" selected>결제예정</option>
+        <option value="paid">결제완료</option>
+      </select>
+      <button type="submit" class="b-add-btn">+ 추가</button>
+    </form>
+  </section>
+
   <p class="foot-note">장소마다 🗺️ 카카오맵 · 📝 블로그 후기 · 📍 장소 정보가 바로 열려요.</p>
 </div>
 
@@ -930,6 +1119,123 @@ document.querySelectorAll(".chk").forEach(chk => {
 });
 
 renderMap();
+
+// Budget tracker (2-person split, persistent in localStorage)
+const BUDGET_KEY = "busan_trip_budget_v1";
+const DEFAULT_BUDGET = [
+  { id: "hotel-1", title: "호텔센트럴베이 광안리 (2박)", cat: "숙소", note: "1/2 결제예정", amount: 433859, status: "pending" }
+];
+function loadBudget() {
+  try {
+    const raw = localStorage.getItem(BUDGET_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {}
+  return DEFAULT_BUDGET.map(x => ({ ...x }));
+}
+function saveBudget(items) {
+  try { localStorage.setItem(BUDGET_KEY, JSON.stringify(items)); } catch (e) {}
+}
+let budgetItems = loadBudget();
+const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
+
+function renderBudget() {
+  const listEl = document.getElementById("budget-list");
+  listEl.innerHTML = "";
+  let total = 0;
+  let pending = 0;
+  budgetItems.forEach((item, idx) => {
+    const amt = Number(item.amount) || 0;
+    total += amt;
+    if (item.status !== "paid") pending += amt;
+
+    const row = document.createElement("div");
+    row.className = "b-item";
+
+    const left = document.createElement("div");
+    left.className = "b-item-left";
+
+    const stBtn = document.createElement("button");
+    stBtn.type = "button";
+    stBtn.className = "b-status" + (item.status === "paid" ? " paid" : "");
+    stBtn.textContent = item.status === "paid" ? "결제완료" : "결제예정";
+    stBtn.addEventListener("click", () => {
+      budgetItems[idx].status = item.status === "paid" ? "pending" : "paid";
+      saveBudget(budgetItems);
+      renderBudget();
+    });
+
+    const info = document.createElement("div");
+    info.className = "b-info";
+    const t = document.createElement("div");
+    t.className = "b-title";
+    t.textContent = item.title;
+    const m = document.createElement("div");
+    m.className = "b-meta";
+    m.textContent = item.cat + (item.note ? " · " + item.note : "");
+    info.appendChild(t);
+    info.appendChild(m);
+    left.appendChild(stBtn);
+    left.appendChild(info);
+
+    const right = document.createElement("div");
+    right.className = "b-item-right";
+    const amts = document.createElement("div");
+    amts.className = "b-amounts";
+    const a1 = document.createElement("div");
+    a1.className = "b-amt";
+    a1.textContent = won(amt);
+    const a2 = document.createElement("div");
+    a2.className = "b-split";
+    a2.textContent = "1인 " + won(Math.round(amt / 2));
+    amts.appendChild(a1);
+    amts.appendChild(a2);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "b-del";
+    delBtn.title = "삭제";
+    delBtn.textContent = "×";
+    delBtn.addEventListener("click", () => {
+      budgetItems.splice(idx, 1);
+      saveBudget(budgetItems);
+      renderBudget();
+    });
+
+    right.appendChild(amts);
+    right.appendChild(delBtn);
+    row.appendChild(left);
+    row.appendChild(right);
+    listEl.appendChild(row);
+  });
+
+  document.getElementById("b-total").textContent = won(total);
+  document.getElementById("b-per").textContent = won(Math.round(total / 2));
+  document.getElementById("b-pending").textContent = won(pending);
+}
+
+document.getElementById("budget-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const title = String(fd.get("title") || "").trim();
+  const amount = Number(fd.get("amount"));
+  if (!title || isNaN(amount) || amount < 0) return;
+  budgetItems.push({
+    id: "b-" + Date.now(),
+    title,
+    cat: String(fd.get("cat") || "기타"),
+    note: "",
+    amount,
+    status: String(fd.get("status") || "pending")
+  });
+  saveBudget(budgetItems);
+  renderBudget();
+  e.target.reset();
+});
+
+renderBudget();
 </script>
 </body>
 </html>
