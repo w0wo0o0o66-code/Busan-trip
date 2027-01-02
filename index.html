@@ -1253,7 +1253,8 @@ applyTab("1");
 // Budget tracker (2-person split, persistent in localStorage)
 const BUDGET_KEY = "busan_trip_budget_v1";
 const DEFAULT_BUDGET = [
-  { id: "hotel-1", title: "호텔센트럴베이 광안리 (2박)", cat: "숙소", note: "1/3 자동결제 예정", amount: 356986, status: "pending" }
+  { id: "hotel-1", title: "호텔센트럴베이 광안리 (2박)", cat: "숙소", note: "1/3 자동결제 예정", amount: 356986, status: "paid" },
+  { id: "ticket-1", title: "OK저축은행 vs 현대캐피탈 (2매)", cat: "티켓", note: "수빈 선결제 · 미정산(현지 비용 상계)", amount: 102000, status: "paid" }
 ];
 function loadBudget() {
   try {
