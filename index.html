@@ -602,6 +602,19 @@
     padding: 2px 2px;
   }
   .b-settled-wrap summary::-webkit-details-marker { display: none; }
+  .b-settled-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .b-settled-arrow {
+    display: inline-block;
+    font-size: 11px;
+    transition: transform 0.18s ease;
+  }
+  .b-settled-wrap[open] .b-settled-arrow {
+    transform: rotate(90deg);
+  }
   .b-settled-wrap[open] summary {
     margin-bottom: 8px;
     padding-bottom: 6px;
@@ -1082,7 +1095,10 @@
     <details class="b-settled-wrap" id="b-settled-wrap">
       <summary>
         <span>✅ 정산 완료 항목</span>
-        <span id="b-settled-summary">0건 · 0원</span>
+        <span class="b-settled-right">
+          <span id="b-settled-summary">0건 · 0원</span>
+          <span class="b-settled-arrow" aria-hidden="true">▸</span>
+        </span>
       </summary>
       <div class="budget-list" id="budget-settled-list" style="margin-bottom:0;"></div>
     </details>
