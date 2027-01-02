@@ -548,6 +548,75 @@
     border-color: var(--teal);
     color: var(--teal);
   }
+  .b-settle {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px dashed var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .b-settle.done {
+    border-style: solid;
+    border-color: var(--blue, #3b82f6);
+    background: rgba(59, 130, 246, 0.12);
+    color: var(--blue, #2563eb);
+  }
+  .b-section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 4px 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .b-empty {
+    font-size: 12.5px;
+    color: var(--muted);
+    text-align: center;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px dashed var(--line);
+    background: var(--surface-2);
+  }
+  .b-settled-wrap {
+    margin: 10px 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-2);
+    padding: 8px 10px;
+  }
+  .b-settled-wrap summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 2px;
+  }
+  .b-settled-wrap summary::-webkit-details-marker { display: none; }
+  .b-settled-wrap[open] summary {
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .b-settled-wrap .b-item {
+    background: var(--surface);
+    opacity: 0.88;
+  }
+  .b-pills {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
   .b-info { min-width: 0; }
   .b-title {
     font-size: 13.5px;
@@ -989,7 +1058,7 @@
   <section class="card budget-card" id="budget-section">
     <div class="card-head">
       <h2 class="card-title">💰 여행 예산 · 2명 정산</h2>
-      <span class="hint-pill">상태 탭으로 결제완료 전환</span>
+      <span class="hint-pill">상태·정산 탭으로 전환</span>
     </div>
     <div class="budget-summary">
       <div class="b-stat">
@@ -1001,11 +1070,22 @@
         <div class="b-stat-val teal" id="b-per">0원</div>
       </div>
       <div class="b-stat">
-        <div class="b-stat-label">결제 예정 잔액</div>
-        <div class="b-stat-val accent" id="b-pending">0원</div>
+        <div class="b-stat-label">미정산 (1인 기준)</div>
+        <div class="b-stat-val accent" id="b-unsettled">0원</div>
       </div>
     </div>
+    <div class="b-section-label">
+      <span>미정산 항목</span>
+      <span id="b-unsettled-count">0건</span>
+    </div>
     <div class="budget-list" id="budget-list"></div>
+    <details class="b-settled-wrap" id="b-settled-wrap" open>
+      <summary>
+        <span>✅ 정산 완료 항목</span>
+        <span id="b-settled-summary">0건 · 0원</span>
+      </summary>
+      <div class="budget-list" id="budget-settled-list" style="margin-bottom:0;"></div>
+    </details>
     <form class="budget-form" id="budget-form">
       <input type="text" class="b-input" name="title" placeholder="항목 (예: KTX 왕복, 배구 티켓, 식비)" required>
       <input type="number" class="b-input" name="amount" placeholder="금액 (원)" min="0" step="1" required>
@@ -1253,8 +1333,8 @@ applyTab("1");
 // Budget tracker (2-person split, persistent in localStorage)
 const BUDGET_KEY = "busan_trip_budget_v1";
 const DEFAULT_BUDGET = [
-  { id: "hotel-1", title: "호텔센트럴베이 광안리 (2박)", cat: "숙소", note: "1/3 자동결제 예정", amount: 356986, status: "paid" },
-  { id: "ticket-1", title: "OK저축은행 vs 현대캐피탈 (2매)", cat: "티켓", note: "수빈 선결제 · 미정산(현지 비용 상계)", amount: 102000, status: "paid" }
+  { id: "hotel-1", title: "호텔센트럴베이 광안리 (2박)", cat: "숙소", note: "1/3 자동결제 예정", amount: 356986, status: "paid", settled: true },
+  { id: "ticket-1", title: "OK저축은행 vs 현대캐피탈 (2매)", cat: "티켓", note: "수빈 선결제 · 현지 비용 상계", amount: 102000, status: "paid", settled: false }
 ];
 function loadBudget() {
   try {
@@ -1272,79 +1352,125 @@ function saveBudget(items) {
 let budgetItems = loadBudget();
 const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
 
+function makeBudgetRow(item, idx) {
+  const amt = Number(item.amount) || 0;
+  const row = document.createElement("div");
+  row.className = "b-item";
+
+  const left = document.createElement("div");
+  left.className = "b-item-left";
+
+  const pills = document.createElement("div");
+  pills.className = "b-pills";
+
+  const stBtn = document.createElement("button");
+  stBtn.type = "button";
+  stBtn.className = "b-status" + (item.status === "paid" ? " paid" : "");
+  stBtn.textContent = item.status === "paid" ? "결제완료" : "결제예정";
+  stBtn.addEventListener("click", () => {
+    budgetItems[idx].status = item.status === "paid" ? "pending" : "paid";
+    saveBudget(budgetItems);
+    renderBudget();
+  });
+
+  const setBtn = document.createElement("button");
+  setBtn.type = "button";
+  setBtn.className = "b-settle" + (item.settled ? " done" : "");
+  setBtn.textContent = item.settled ? "정산완료" : "미정산";
+  setBtn.addEventListener("click", () => {
+    budgetItems[idx].settled = !item.settled;
+    saveBudget(budgetItems);
+    renderBudget();
+  });
+
+  pills.appendChild(stBtn);
+  pills.appendChild(setBtn);
+
+  const info = document.createElement("div");
+  info.className = "b-info";
+  const t = document.createElement("div");
+  t.className = "b-title";
+  t.textContent = item.title;
+  const m = document.createElement("div");
+  m.className = "b-meta";
+  m.textContent = item.cat + (item.note ? " · " + item.note : "");
+  info.appendChild(t);
+  info.appendChild(m);
+  left.appendChild(pills);
+  left.appendChild(info);
+
+  const right = document.createElement("div");
+  right.className = "b-item-right";
+  const amts = document.createElement("div");
+  amts.className = "b-amounts";
+  const a1 = document.createElement("div");
+  a1.className = "b-amt";
+  a1.textContent = won(amt);
+  const a2 = document.createElement("div");
+  a2.className = "b-split";
+  a2.textContent = "1인 " + won(Math.round(amt / 2));
+  amts.appendChild(a1);
+  amts.appendChild(a2);
+
+  const delBtn = document.createElement("button");
+  delBtn.type = "button";
+  delBtn.className = "b-del";
+  delBtn.title = "삭제";
+  delBtn.textContent = "×";
+  delBtn.addEventListener("click", () => {
+    budgetItems.splice(idx, 1);
+    saveBudget(budgetItems);
+    renderBudget();
+  });
+
+  right.appendChild(amts);
+  right.appendChild(delBtn);
+  row.appendChild(left);
+  row.appendChild(right);
+  return row;
+}
+
 function renderBudget() {
   const listEl = document.getElementById("budget-list");
+  const settledEl = document.getElementById("budget-settled-list");
+  const settledWrap = document.getElementById("b-settled-wrap");
   listEl.innerHTML = "";
+  settledEl.innerHTML = "";
+
   let total = 0;
-  let pending = 0;
+  let unsettledTotal = 0;
+  let unsettledCount = 0;
+  let settledTotal = 0;
+  let settledCount = 0;
+
   budgetItems.forEach((item, idx) => {
     const amt = Number(item.amount) || 0;
     total += amt;
-    if (item.status !== "paid") pending += amt;
-
-    const row = document.createElement("div");
-    row.className = "b-item";
-
-    const left = document.createElement("div");
-    left.className = "b-item-left";
-
-    const stBtn = document.createElement("button");
-    stBtn.type = "button";
-    stBtn.className = "b-status" + (item.status === "paid" ? " paid" : "");
-    stBtn.textContent = item.status === "paid" ? "결제완료" : "결제예정";
-    stBtn.addEventListener("click", () => {
-      budgetItems[idx].status = item.status === "paid" ? "pending" : "paid";
-      saveBudget(budgetItems);
-      renderBudget();
-    });
-
-    const info = document.createElement("div");
-    info.className = "b-info";
-    const t = document.createElement("div");
-    t.className = "b-title";
-    t.textContent = item.title;
-    const m = document.createElement("div");
-    m.className = "b-meta";
-    m.textContent = item.cat + (item.note ? " · " + item.note : "");
-    info.appendChild(t);
-    info.appendChild(m);
-    left.appendChild(stBtn);
-    left.appendChild(info);
-
-    const right = document.createElement("div");
-    right.className = "b-item-right";
-    const amts = document.createElement("div");
-    amts.className = "b-amounts";
-    const a1 = document.createElement("div");
-    a1.className = "b-amt";
-    a1.textContent = won(amt);
-    const a2 = document.createElement("div");
-    a2.className = "b-split";
-    a2.textContent = "1인 " + won(Math.round(amt / 2));
-    amts.appendChild(a1);
-    amts.appendChild(a2);
-
-    const delBtn = document.createElement("button");
-    delBtn.type = "button";
-    delBtn.className = "b-del";
-    delBtn.title = "삭제";
-    delBtn.textContent = "×";
-    delBtn.addEventListener("click", () => {
-      budgetItems.splice(idx, 1);
-      saveBudget(budgetItems);
-      renderBudget();
-    });
-
-    right.appendChild(amts);
-    right.appendChild(delBtn);
-    row.appendChild(left);
-    row.appendChild(right);
-    listEl.appendChild(row);
+    const row = makeBudgetRow(item, idx);
+    if (item.settled) {
+      settledEl.appendChild(row);
+      settledTotal += amt;
+      settledCount++;
+    } else {
+      listEl.appendChild(row);
+      unsettledTotal += amt;
+      unsettledCount++;
+    }
   });
+
+  if (unsettledCount === 0) {
+    const empty = document.createElement("div");
+    empty.className = "b-empty";
+    empty.textContent = "미정산 항목이 없어요 🎉";
+    listEl.appendChild(empty);
+  }
+  settledWrap.style.display = settledCount > 0 ? "block" : "none";
 
   document.getElementById("b-total").textContent = won(total);
   document.getElementById("b-per").textContent = won(Math.round(total / 2));
-  document.getElementById("b-pending").textContent = won(pending);
+  document.getElementById("b-unsettled").textContent = won(Math.round(unsettledTotal / 2));
+  document.getElementById("b-unsettled-count").textContent = unsettledCount + "건 · " + won(unsettledTotal);
+  document.getElementById("b-settled-summary").textContent = settledCount + "건 · " + won(settledTotal);
 }
 
 document.getElementById("budget-form").addEventListener("submit", e => {
@@ -1359,7 +1485,8 @@ document.getElementById("budget-form").addEventListener("submit", e => {
     cat: String(fd.get("cat") || "기타"),
     note: "",
     amount,
-    status: String(fd.get("status") || "pending")
+    status: String(fd.get("status") || "pending"),
+    settled: false
   });
   saveBudget(budgetItems);
   renderBudget();
